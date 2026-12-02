@@ -11,11 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { setFontAlegreyaMedium } from './setFontAlegreyaMedium';
 import { useSchoolSettingsStore } from '@/store/schoolSettingsStore';
 import { getDocumentDate } from '@/lib/documentDate';
-
-const SESSIONS = [
-  { id: 1, name: '1' },
-  { id: 2, name: '2' },
-];
+import { SESSIONS, getActiveSession } from '@/lib/activeSession';
 
 const CERTIFICATE_THEMES = [
   { id: 1, name: 'Terbaik', image: '/images/certificates/theme1.png', orientation: 'landscape' as const },
@@ -90,7 +86,7 @@ export default function StudentReportsPage() {
   const [teacherId, setTeacherId] = useState<string>('');
 
   const [academicYear, setAcademicYear] = useState<string>('');
-  const [sessionId, setSessionId] = useState<number>(1); // Fixed to SM2
+  const [sessionId, setSessionId] = useState<number>(getActiveSession(schoolSettings)); // Active semester from School Settings
   const [classId, setClassId] = useState<string>('');
   const [studentId, setStudentId] = useState<string>('');
   const [className, setClassName] = useState<string>('');
@@ -206,6 +202,11 @@ export default function StudentReportsPage() {
       loadGroups(academicYear);
     }
   }, [academicYear, loadGroups]);
+
+  // Sync semester with School Settings
+  useEffect(() => {
+    setSessionId(getActiveSession(schoolSettings));
+  }, [schoolSettings]);
 
   // Set active academic year on load
   useEffect(() => {
@@ -559,8 +560,8 @@ export default function StudentReportsPage() {
       // Session and Academic Year
       doc.setFont('AlegreyaMedium', 'bold');
       doc.setFontSize(16);
-      doc.text(sessionObj?.name || '1', 145, y, { align: 'center' });
-      doc.text(academicYearObj?.name || '2024/2025', 205, y, { align: 'center' });
+      doc.text(sessionObj?.name || String(sessionId), 145, y, { align: 'center' });
+      doc.text(academicYearObj?.name || '', 205, y, { align: 'center' });
       y += 28;
 
       // Place and Date
@@ -842,8 +843,8 @@ export default function StudentReportsPage() {
       // Session and Academic Year
       doc.setFont('AlegreyaMedium', 'bold');
       doc.setFontSize(16);
-      doc.text(sessionObj?.name || '1', 145, y, { align: 'center' });
-      doc.text(academicYearObj?.name || '2024/2025', 205, y, { align: 'center' });
+      doc.text(sessionObj?.name || String(sessionId), 145, y, { align: 'center' });
+      doc.text(academicYearObj?.name || '', 205, y, { align: 'center' });
       y += 28;
 
       // Place and Date

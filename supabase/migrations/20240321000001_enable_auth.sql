@@ -72,8 +72,12 @@ VALUES
   )
 ON CONFLICT (id) DO NOTHING;
 
--- Create roles enum
-CREATE TYPE user_role AS ENUM ('admin', 'user');
+-- Create roles enum if missing (already created in add_roles)
+DO $$ BEGIN
+  CREATE TYPE user_role AS ENUM ('admin', 'user');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 
 -- Create user_roles table
 CREATE TABLE IF NOT EXISTS user_roles (
@@ -87,10 +91,12 @@ CREATE TABLE IF NOT EXISTS user_roles (
 -- Create RLS policies
 ALTER TABLE user_roles ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view their own role" ON user_roles;
 CREATE POLICY "Users can view their own role"
   ON user_roles FOR SELECT
   USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Only admins can insert roles" ON user_roles;
 CREATE POLICY "Only admins can insert roles"
   ON user_roles FOR INSERT
   WITH CHECK (
@@ -101,6 +107,7 @@ CREATE POLICY "Only admins can insert roles"
     )
   );
 
+DROP POLICY IF EXISTS "Only admins can update roles" ON user_roles;
 CREATE POLICY "Only admins can update roles"
   ON user_roles FOR UPDATE
   USING (
@@ -109,4 +116,4 @@ CREATE POLICY "Only admins can update roles"
       WHERE user_id = auth.uid()
       AND role = 'admin'
     )
-  ); 
+  );

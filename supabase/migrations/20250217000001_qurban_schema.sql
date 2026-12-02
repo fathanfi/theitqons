@@ -3,8 +3,8 @@ CREATE TABLE qurban_editions (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   name TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('draft', 'active', 'completed', 'cancelled')),
-  start TIMESTAMP WITH TIME ZONE NOT NULL,
-  end TIMESTAMP WITH TIME ZONE NOT NULL,
+  "start" TIMESTAMP WITH TIME ZONE NOT NULL,
+  "end" TIMESTAMP WITH TIME ZONE NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -43,7 +43,7 @@ CREATE TABLE qurbanku (
 CREATE TABLE qurban_sedekah (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   name TEXT NOT NULL,
-  from TEXT NOT NULL,
+  "from" TEXT NOT NULL,
   via TEXT NOT NULL,
   total DECIMAL(12,2) NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('pending', 'confirmed', 'completed', 'cancelled')),

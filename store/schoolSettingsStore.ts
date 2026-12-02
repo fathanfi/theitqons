@@ -25,6 +25,7 @@ function toSnakeCase(obj: Partial<SchoolSettings>): any {
     longitude: obj.longitude,
     bank_account: obj.bankAccount,
     document_date: obj.documentDate,
+    active_session: obj.activeSession,
     created_at: obj.createdAt,
     updated_at: obj.updatedAt,
   };
@@ -53,6 +54,7 @@ function toCamelCase(row: any): SchoolSettings {
     longitude: row.longitude,
     bankAccount: row.bank_account,
     documentDate: row.document_date ?? '',
+    activeSession: Number(row.active_session) === 2 ? 2 : 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

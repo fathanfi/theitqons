@@ -113,11 +113,12 @@ VALUES
     now()
   );
 
--- Assign roles
+-- Assign roles (trigger may already insert default 'user')
 INSERT INTO user_roles (user_id, role)
 VALUES 
   ('00000000-0000-0000-0000-000000000001', 'admin'),
-  ('00000000-0000-0000-0000-000000000002', 'user');
+  ('00000000-0000-0000-0000-000000000002', 'user')
+ON CONFLICT (user_id) DO UPDATE SET role = EXCLUDED.role;
 
 -- Verify setup
 DO $$

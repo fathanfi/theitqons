@@ -6,11 +6,8 @@ import { useStore } from '@/store/useStore';
 import { useAuthStore } from '@/store/authStore';
 import Select from 'react-select';
 import { supabase } from '@/lib/supabase';
-
-const SESSIONS = [
-  { id: 1, name: '1' },
-  { id: 2, name: '2' },
-];
+import { useSchoolSettingsStore } from '@/store/schoolSettingsStore';
+import { SESSIONS, getActiveSession } from '@/lib/activeSession';
 
 interface StudentReport {
   id: string;
@@ -65,7 +62,8 @@ export default function ViewAllReports() {
   const loadGroups = useSchoolStore((state) => state.loadGroups);
 
   const [academicYear, setAcademicYear] = useState<string>('');
-  const [sessionId, setSessionId] = useState<number>(1);
+  const { schoolSettings, loadSchoolSettings } = useSchoolSettingsStore();
+  const [sessionId, setSessionId] = useState<number>(getActiveSession(schoolSettings));
   const [classId, setClassId] = useState<string>('');
   const [studentId, setStudentId] = useState<string>('');
   const [classificationType, setClassificationType] = useState<'class' | 'group'>('group');
@@ -102,6 +100,15 @@ export default function ViewAllReports() {
       loadGroups(academicYear);
     }
   }, [academicYear, loadGroups]);
+
+  // Load School Settings and default to the active semester
+  useEffect(() => {
+    loadSchoolSettings();
+  }, [loadSchoolSettings]);
+
+  useEffect(() => {
+    setSessionId(getActiveSession(schoolSettings));
+  }, [schoolSettings]);
 
   // Set active academic year on load
   useEffect(() => {

@@ -6,7 +6,7 @@
 */
 
 -- Drop the existing function if it exists
-DROP FUNCTION IF EXISTS transfer_approved_registration();
+DROP FUNCTION IF EXISTS transfer_approved_registration() CASCADE;
 
 -- Recreate the function with correct column names
 CREATE OR REPLACE FUNCTION transfer_approved_registration()

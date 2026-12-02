@@ -178,5 +178,10 @@ CREATE INDEX idx_student_registrations_registration_date ON student_registration
 CREATE INDEX idx_student_registrations_registration_number ON student_registrations(registration_number);
 
 -- Insert default class and level if they don't exist
-INSERT INTO classes (name) VALUES ('Pendaftaran Baru') ON CONFLICT DO NOTHING;
-INSERT INTO levels (name) VALUES ('Takhosus') ON CONFLICT DO NOTHING; 
+INSERT INTO classes (name)
+SELECT 'Pendaftaran Baru'
+WHERE NOT EXISTS (SELECT 1 FROM classes WHERE name = 'Pendaftaran Baru');
+
+INSERT INTO levels (name, "order")
+SELECT 'Takhosus', COALESCE((SELECT MAX("order") FROM levels), 0) + 1
+WHERE NOT EXISTS (SELECT 1 FROM levels WHERE name = 'Takhosus'); 

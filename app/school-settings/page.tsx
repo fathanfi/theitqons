@@ -39,7 +39,8 @@ export default function SchoolSettingsPage() {
     schoolCode: '',
     latitude: 0,
     longitude: 0,
-    documentDate: ''
+    documentDate: '',
+    activeSession: 1
   });
 
   useEffect(() => {
@@ -64,7 +65,8 @@ export default function SchoolSettingsPage() {
         schoolCode: schoolSettings.schoolCode,
         latitude: schoolSettings.latitude,
         longitude: schoolSettings.longitude,
-        documentDate: schoolSettings.documentDate ?? ''
+        documentDate: schoolSettings.documentDate ?? '',
+        activeSession: schoolSettings.activeSession ?? 1
       });
       setFacilities(schoolSettings.facilities || [{ name: '', value: '' }]);
       setStudentCount(schoolSettings.studentCount || [{ name: '', value: '' }]);
@@ -96,11 +98,11 @@ export default function SchoolSettingsPage() {
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: name === 'activeSession' ? (Number(value) === 2 ? 2 : 1) : value
     }));
   };
 
@@ -147,7 +149,8 @@ export default function SchoolSettingsPage() {
         schoolCode: '',
         latitude: 0,
         longitude: 0,
-        documentDate: ''
+        documentDate: '',
+        activeSession: 1
       });
       setFacilities([{ name: '', value: '' }]);
       setStudentCount([{ name: '', value: '' }]);
@@ -254,6 +257,22 @@ export default function SchoolSettingsPage() {
               />
               <p className="mt-1 text-xs text-gray-500">
                 Shown on student reports and certificates. Override with NEXT_PUBLIC_DOCUMENT_DATE env if unset.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Active Semester</label>
+              <select
+                name="activeSession"
+                value={formData.activeSession ?? 1}
+                onChange={handleChange}
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+              >
+                <option value={1}>Semester 1</option>
+                <option value={2}>Semester 2</option>
+              </select>
+              <p className="mt-1 text-xs text-gray-500">
+                Default semester used on student reports, certificates, and report summaries.
               </p>
             </div>
 

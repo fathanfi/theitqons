@@ -92,6 +92,7 @@ export interface SchoolSettings {
   longitude: number;
   bankAccount: NameValuePair[];
   documentDate: string;
+  activeSession: 1 | 2;
   createdAt: string;
   updatedAt: string;
 }

@@ -7,16 +7,13 @@ import { useStudentReportsStore } from '@/store/studentReportsStore';
 import { useAuthStore } from '@/store/authStore';
 import { useSchoolSettingsStore } from '@/store/schoolSettingsStore';
 import { getDocumentDate } from '@/lib/documentDate';
+import { SESSIONS, getActiveSession } from '@/lib/activeSession';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import Select from 'react-select';
 import { supabase } from '@/lib/supabase';
 import { CheckCircleIcon, TrashIcon } from '@heroicons/react/24/solid';
 
-const SESSIONS = [
-  { id: 1, name: '1' },
-  { id: 2, name: '2' },
-];
 const PREDICATES = ["Mumtaz", "Jayyid Jiddan", "Jayyid", "Dhoif", "100%", "75%", "50%", "25%", "0%"];
 const PREDICATES_ONLY = ["Mumtaz", "Jayyid Jiddan", "Jayyid", "Dhoif"];
 const PERCENTAGES_ONLY = ["100%", "75%", "50%", "25%", "0%"];
@@ -151,7 +148,7 @@ export default function StudentReportsPage() {
   const [teacherId, setTeacherId] = useState<string>('');
 
   const [academicYear, setAcademicYear] = useState<string>('');
-  const [sessionId, setSessionId] = useState<number>(2); // Fixed to SM2
+  const [sessionId, setSessionId] = useState<number>(getActiveSession(schoolSettings)); // Active semester from School Settings
   const [classId, setClassId] = useState<string>('');
   const [studentId, setStudentId] = useState<string>('');
   const [className, setClassName] = useState<string>('');
@@ -285,6 +282,11 @@ export default function StudentReportsPage() {
       loadGroups(academicYear);
     }
   }, [academicYear, loadGroups]);
+
+  // Sync semester with School Settings
+  useEffect(() => {
+    setSessionId(getActiveSession(schoolSettings));
+  }, [schoolSettings]);
 
   // Set active academic year on load
   useEffect(() => {

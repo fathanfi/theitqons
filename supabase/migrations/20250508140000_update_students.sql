@@ -1,17 +1,10 @@
 /*
   # Update students table structure
 
-  1. Changes:
-    - Remove teacher column
-    - Add class_id and level_id as foreign keys
-    - Add parent information columns
-      - father_name
-      - mother_name
-      - wali_name
-      - school_info
+  Idempotent version for local restores where earlier migrations
+  may already have added class_id / level_id / parent columns.
 */
 
--- First, create classes and levels tables if they don't exist
 CREATE TABLE IF NOT EXISTS classes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,
@@ -26,57 +19,70 @@ CREATE TABLE IF NOT EXISTS levels (
   updated_at timestamptz DEFAULT now()
 );
 
--- Add new columns to students table
-ALTER TABLE students
-ADD COLUMN class_id uuid REFERENCES classes(id),
-ADD COLUMN level_id uuid REFERENCES levels(id),
-ADD COLUMN father_name text,
-ADD COLUMN mother_name text,
-ADD COLUMN wali_name text,
-ADD COLUMN school_info text;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS class_id uuid REFERENCES classes(id);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS level_id uuid REFERENCES levels(id);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS father_name text;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS mother_name text;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS wali_name text;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS school_info text;
 
--- Migrate existing data
-UPDATE students s
-SET 
-  class_id = (SELECT id FROM classes WHERE name = s.class),
-  level_id = (SELECT id FROM levels WHERE name = s.level);
+-- Migrate existing data when legacy text columns still exist
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'students' AND column_name = 'class'
+  ) THEN
+    UPDATE students s
+    SET class_id = (SELECT id FROM classes WHERE name = s.class)
+    WHERE class_id IS NULL;
+  END IF;
 
--- Make the new columns NOT NULL after data migration
-ALTER TABLE students
-ALTER COLUMN class_id SET NOT NULL,
-ALTER COLUMN level_id SET NOT NULL;
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'students' AND column_name = 'level'
+  ) THEN
+    UPDATE students s
+    SET level_id = (SELECT id FROM levels WHERE name = s.level)
+    WHERE level_id IS NULL;
+  END IF;
+END $$;
 
--- Remove old columns
-ALTER TABLE students
-DROP COLUMN teacher,
-DROP COLUMN class,
-DROP COLUMN level;
+ALTER TABLE students DROP COLUMN IF EXISTS teacher;
+ALTER TABLE students DROP COLUMN IF EXISTS class;
+ALTER TABLE students DROP COLUMN IF EXISTS level;
 
--- Enable RLS on new tables
 ALTER TABLE classes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE levels ENABLE ROW LEVEL SECURITY;
 
--- Create policies for new tables
+DROP POLICY IF EXISTS "Allow authenticated users to read classes" ON classes;
 CREATE POLICY "Allow authenticated users to read classes"
   ON classes FOR SELECT TO authenticated USING (true);
 
+DROP POLICY IF EXISTS "Allow authenticated users to insert classes" ON classes;
 CREATE POLICY "Allow authenticated users to insert classes"
   ON classes FOR INSERT TO authenticated WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow authenticated users to update classes" ON classes;
 CREATE POLICY "Allow authenticated users to update classes"
   ON classes FOR UPDATE TO authenticated USING (true);
 
+DROP POLICY IF EXISTS "Allow authenticated users to delete classes" ON classes;
 CREATE POLICY "Allow authenticated users to delete classes"
   ON classes FOR DELETE TO authenticated USING (true);
 
+DROP POLICY IF EXISTS "Allow authenticated users to read levels" ON levels;
 CREATE POLICY "Allow authenticated users to read levels"
   ON levels FOR SELECT TO authenticated USING (true);
 
+DROP POLICY IF EXISTS "Allow authenticated users to insert levels" ON levels;
 CREATE POLICY "Allow authenticated users to insert levels"
   ON levels FOR INSERT TO authenticated WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow authenticated users to update levels" ON levels;
 CREATE POLICY "Allow authenticated users to update levels"
   ON levels FOR UPDATE TO authenticated USING (true);
 
+DROP POLICY IF EXISTS "Allow authenticated users to delete levels" ON levels;
 CREATE POLICY "Allow authenticated users to delete levels"
-  ON levels FOR DELETE TO authenticated USING (true); 
+  ON levels FOR DELETE TO authenticated USING (true);
