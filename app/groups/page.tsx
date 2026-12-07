@@ -18,6 +18,7 @@ import { useExamStore } from '@/store/examStore';
 import { formatDate, generateWeeksFromAcademicYear, getWeekDates } from '@/lib/utils';
 import { useAttendanceStore } from '@/store/attendanceStore';
 import { AttendancePopup } from '@/components/AttendancePopup';
+import { ProgressReportSummary } from '@/components/ProgressReportSummary';
 
 export default function GroupsPage() {
   const { currentAcademicYear } = useSession();
@@ -1097,40 +1098,48 @@ export default function GroupsPage() {
       </div>
 
       {/* Progress Report Summary */}
-      {showReportProgress && filteredGroups.length > 0 && (
-        <div className="mt-8 bg-white rounded-lg shadow-lg p-6">
-          <h2 className="text-xl font-bold mb-4 text-gray-900">Progress Report Summary</h2>
-          <div className="space-y-2">
-            {filteredGroups.map((group, index) => {
-              const class_ = classes.find(c => c.id === group.classId);
-              const teacher = useSchoolStore.getState().teachers.find(t => t.id === group.teacherId);
-              const groupStudents = (group.students || [])
-                .map(id => students.find(s => s.id === id))
-                .filter((student): student is Student => student !== undefined)
-                .filter(student => showInactive || student.status);
-              
-              const totalActive = groupStudents.length;
-              
-              const semester1Complete = groupStudents.filter(student => 
-                studentReports[student.id]?.[1] === 'complete'
-              ).length;
-              
-              const semester2Complete = groupStudents.filter(student => 
-                studentReports[student.id]?.[2] === 'complete'
-              ).length;
-              
-              const semester1Percentage = totalActive > 0 ? Math.round((semester1Complete / totalActive) * 100) : 0;
-              const semester2Percentage = totalActive > 0 ? Math.round((semester2Complete / totalActive) * 100) : 0;
-              
-              return (
-                <div key={group.id} className="text-base text-gray-700 py-1">
-                  {index + 1}. {group.name}/{class_?.name || 'No Class'}/{teacher?.name || 'No Teacher'}, Semester 1 {semester1Percentage}%, Semester 2 {semester2Percentage}%
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {showReportProgress && filteredGroups.length > 0 && (() => {
+        const allTeachers = useSchoolStore.getState().teachers;
+        const summaryRows = filteredGroups.map(group => {
+          const class_ = classes.find(c => c.id === group.classId);
+          const teacher = allTeachers.find(t => t.id === group.teacherId);
+          const groupStudents = (group.students || [])
+            .map(id => students.find(s => s.id === id))
+            .filter((student): student is Student => student !== undefined)
+            .filter(student => showInactive || student.status);
+          const total = groupStudents.length;
+          const percent = (session: number) =>
+            total > 0
+              ? Math.round((groupStudents.filter(s => studentReports[s.id]?.[session] === 'complete').length / total) * 100)
+              : 0;
+          return {
+            id: group.id,
+            groupName: group.name,
+            className: class_?.name || 'No Class',
+            teacherName: teacher?.name || 'No Teacher',
+            semester1: percent(1),
+            semester2: percent(2),
+          };
+        });
+
+        const uniqueTeacherIds = new Set(filteredGroups.map(g => g.teacherId).filter(Boolean));
+        const uniqueStudentIds = new Set<string>();
+        filteredGroups.forEach(group => {
+          (group.students || []).forEach(id => {
+            const student = students.find(s => s.id === id);
+            if (student && (showInactive || student.status)) uniqueStudentIds.add(student.id);
+          });
+        });
+
+        return (
+          <ProgressReportSummary
+            totalGroups={filteredGroups.length}
+            totalTeachers={uniqueTeacherIds.size}
+            totalStudents={uniqueStudentIds.size}
+            rows={summaryRows}
+          />
+        );
+      })()}
 
       {/* Attendance Popup */}
       {popupData && (
